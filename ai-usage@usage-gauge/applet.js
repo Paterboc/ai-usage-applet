@@ -22,7 +22,9 @@ function readChoice(dir) {
 
 // Same pick rule as the old applets: saved window, else the one closest to its limit.
 function pickWindow(usage, choice) {
-    let ws = usage.windows || [];
+    // Model-only windows never drive the label unless they are all there is.
+    let all = usage.windows || [];
+    let ws = all.some(w => !w.scoped) ? all.filter(w => !w.scoped) : all;
     if (!ws.length) return null;
     let pick = choice === 'auto' ? null : ws.find(w => w.name === choice);
     if (!pick) {

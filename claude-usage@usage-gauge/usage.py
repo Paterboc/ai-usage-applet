@@ -61,12 +61,13 @@ def display(report, now=None, fetch_error=None):
                 'error': fetch_error}
     now = now or datetime.now(timezone.utc)
     stamp, limits = report
-    entries = [(period, limits.get(key)) for key, period in (('five_hour', '5-hour'), ('seven_day', 'Weekly'))]
-    entries += [(f"{m.get('name', 'Model')} weekly", m) for m in limits.get('models') or [] if isinstance(m, dict)]
+    entries = [(period, limits.get(key), False) for key, period in (('five_hour', '5-hour'), ('seven_day', 'Weekly'))]
+    # Model-only limits (e.g. Fable weekly): shown, but other models stay usable when they hit 100%.
+    entries += [(f"{m.get('name', 'Model')} weekly", m, True) for m in limits.get('models') or [] if isinstance(m, dict)]
     details = ['Claude usage']
     windows = []
     top = None
-    for period, window in entries:
+    for period, window, scoped in entries:
         if not isinstance(window, dict):
             continue
         used = window.get('used_percentage')
@@ -87,7 +88,7 @@ def display(report, now=None, fetch_error=None):
             if reset_time:
                 details.append('Resets: ' + reset_time.astimezone().strftime('%b %d, %I:%M %p %Z'))
         windows.append({
-            'name': period, 'tag': tag(period), 'used': 0 if reset_passed else used,
+            'name': period, 'tag': tag(period), 'scoped': scoped, 'used': 0 if reset_passed else used,
             'left': 100 if reset_passed else 100 - used, 'reset_passed': reset_passed,
             'resets_at': reset if reset_time else None,
             'resets': None if reset_passed or not reset_time else reset_time.astimezone().strftime('%a %b %d, %I:%M %p'),
