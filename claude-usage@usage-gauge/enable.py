@@ -5,11 +5,11 @@ from datetime import datetime
 from pathlib import Path
 from gi.repository import Gio
 
-UUID = 'codex-usage@local'
+UUID = 'claude-usage@usage-gauge'
 settings = Gio.Settings.new('org.cinnamon')
 enabled = list(settings.get_strv('enabled-applets'))
 if any(UUID in item.split(':') for item in enabled):
-    print('Codex usage applet is already enabled.')
+    print('Claude usage applet is already enabled.')
 else:
     backup = Path.home() / '.local/share/cinnamon/applets' / UUID / 'panel-settings-before.json'
     if not backup.exists():
@@ -48,4 +48,4 @@ if clock:
     if not settings.set_strv('enabled-applets', others + [':'.join(item) for item in zone]):
         raise RuntimeError('Could not move the applet')
     Gio.Settings.sync()
-    print('Placed Codex usage immediately before the clock.')
+    print('Placed Claude usage immediately before the clock.')

@@ -1,0 +1,7 @@
+{
+  "uuid": "claude-usage@usage-gauge",
+  "name": "Claude remaining usage",
+  "description": "Shows the remaining Claude plan allowance from the Claude Code status line snapshot.",
+  "icon": "utilities-terminal",
+  "max-instances": 1
+}
