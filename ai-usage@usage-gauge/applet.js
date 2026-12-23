@@ -7,6 +7,7 @@ const GLib = imports.gi.GLib;
 const MODELS = [
     { icon: '👾', name: 'Claude', dir: 'claude-usage@usage-gauge' },
     { icon: '🌀', name: 'Codex', dir: 'codex-usage@usage-gauge' },
+    { icon: '✨', name: 'Gemini', dir: 'gemini-usage@usage-gauge' },
 ];
 const APPLETS = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'share', 'cinnamon', 'applets']);
 

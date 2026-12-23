@@ -1,7 +1,7 @@
 {
   "uuid": "ai-usage@usage-gauge",
   "name": "AI usage",
-  "description": "One panel label for Claude and Codex usage.",
+  "description": "One panel label for Claude, Codex and Gemini usage.",
   "icon": "utilities-terminal",
   "max-instances": 1
 }
