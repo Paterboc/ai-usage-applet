@@ -7,7 +7,9 @@ model call, and this script never reads credentials itself.
 import json
 import os
 import shutil
+import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -26,18 +28,19 @@ def fetch(timeout=20):
     codex = shutil.which('codex') or str(Path.home() / '.local/bin/codex')
     CACHE.mkdir(parents=True, exist_ok=True)
     process = subprocess.Popen([codex, 'app-server'], cwd=CACHE, stdin=subprocess.PIPE,
-                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                               start_new_session=True)
 
     def send(message):
         process.stdin.write(json.dumps(message) + '\n')
         process.stdin.flush()
 
-    deadline = time.monotonic() + timeout
+    # A silent CLI blocks the read below. Kill its whole group: a child (codex is a wrapper) holds stdout too.
+    timer = threading.Timer(timeout, os.killpg, (process.pid, signal.SIGKILL))
+    timer.start()
     try:
         send({'id': 1, 'method': 'initialize', 'params': {'clientInfo': {'name': 'usage-gauge', 'version': '1'}}})
         for line in process.stdout:
-            if time.monotonic() > deadline:
-                break
             try:
                 message = json.loads(line)
             except ValueError:
@@ -53,6 +56,7 @@ def fetch(timeout=20):
                 return {'primary': window(limits.get('primary')), 'secondary': window(limits.get('secondary'))}
         raise RuntimeError('No reply from the Codex app server')
     finally:
+        timer.cancel()
         try:
             process.stdin.close()
         except OSError:

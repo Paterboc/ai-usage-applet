@@ -4,3 +4,4 @@ __pycache__/
 *.tmp
 panel-settings-before.json
 .env
+.env.*

@@ -3,7 +3,8 @@
 
 Sources: the status line snapshot (written during Claude Code sessions) and the
 live cache written by fetch.py (`--fetch` refreshes it first). The newest
-report wins per window. Never reads credentials.
+report is used as a whole; if it has no per-model windows, they come from the
+live cache. Never reads credentials.
 """
 import json
 import math

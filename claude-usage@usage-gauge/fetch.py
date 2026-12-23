@@ -7,7 +7,9 @@ and this script never reads credentials itself.
 import json
 import os
 import shutil
+import signal
 import subprocess
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -36,15 +38,16 @@ def fetch(timeout=20):
     CACHE.mkdir(parents=True, exist_ok=True)
     process = subprocess.Popen(
         [claude, '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'],
-        cwd=CACHE, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    deadline = time.monotonic() + timeout
+        cwd=CACHE, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+        start_new_session=True)
+    # A silent CLI blocks the read below. Kill its whole group: a child (codex is a wrapper) holds stdout too.
+    timer = threading.Timer(timeout, os.killpg, (process.pid, signal.SIGKILL))
+    timer.start()
     try:
         process.stdin.write(json.dumps({'type': 'control_request', 'request_id': 'usage-gauge',
                                         'request': {'subtype': 'get_usage'}}) + '\n')
         process.stdin.flush()
         for line in process.stdout:
-            if time.monotonic() > deadline:
-                break
             try:
                 message = json.loads(line)
             except ValueError:
@@ -66,6 +69,7 @@ def fetch(timeout=20):
             return result
         raise RuntimeError('No reply from Claude Code')
     finally:
+        timer.cancel()
         try:
             process.stdin.close()
         except OSError:

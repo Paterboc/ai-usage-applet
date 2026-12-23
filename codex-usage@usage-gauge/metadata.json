@@ -1,7 +1,0 @@
-{
-  "uuid": "codex-usage@usage-gauge",
-  "name": "Codex remaining usage",
-  "description": "Shows the remaining Codex allowance from local session records.",
-  "icon": "utilities-terminal",
-  "max-instances": 1
-}

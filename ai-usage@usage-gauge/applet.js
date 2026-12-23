@@ -11,31 +11,26 @@ const MODELS = [
 ];
 const APPLETS = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'share', 'cinnamon', 'applets']);
 
-function readChoice(dir) {
-    try {
-        let [ok, bytes] = GLib.file_get_contents(GLib.build_filenamev(
-            [GLib.get_user_config_dir(), 'usage-gauge', dir + '.choice']));
-        return (ok && new TextDecoder().decode(bytes).trim()) || 'auto';
-    } catch (e) {
-        return 'auto';
-    }
-}
-
-// Same pick rule as the old applets: saved window, else the one closest to its limit.
-function pickWindow(usage, choice) {
+// Headline window: the one closest to its limit.
+function pickWindow(usage) {
     // Model-only windows never drive the label unless they are all there is.
     let all = usage.windows || [];
     let ws = all.some(w => !w.scoped) ? all.filter(w => !w.scoped) : all;
     if (!ws.length) return null;
-    let pick = choice === 'auto' ? null : ws.find(w => w.name === choice);
-    if (!pick) {
-        let live = ws.filter(w => !w.reset_passed);
-        pick = live.length ? live.reduce((a, b) => (b.used > a.used ? b : a)) : ws[0];
-    }
-    return pick;
+    let live = ws.filter(w => !w.reset_passed);
+    return live.length ? live.reduce((a, b) => (b.used > a.used ? b : a)) : ws[0];
 }
 
 const pct = w => (w.reset_passed ? 0 : Math.round(w.used));
+const staleMark = usage => (usage?.stale ? ' (stale)' : '');
+
+// When the data was reported. Error text is not shown: it can come straight from a CLI.
+function reportedText(usage) {
+    const parts = [];
+    if (usage?.reported) parts.push(`Reported ${usage.reported}${staleMark(usage)}`);
+    if (usage?.error) parts.push('refresh failed');
+    return parts.join(' · ');
+}
 
 function resetPassed(window, now) {
     return window.reset_passed || (Number.isFinite(window.resets_at) && window.resets_at * 1000 <= now);
@@ -118,7 +113,7 @@ class AiUsageApplet extends Applet.TextApplet {
         let tips = [];
         MODELS.forEach((m, i) => {
             let u = this._data[i];
-            let w = u && pickWindow(u, readChoice(m.dir));
+            let w = u && pickWindow(u);
             if (!w) {
                 parts.push(`${m.icon} —`);
                 tips.push(`${m.name}: no data`);
@@ -127,7 +122,7 @@ class AiUsageApplet extends Applet.TextApplet {
             let v = pct(w);
             worst = Math.max(worst, v);
             parts.push(`${m.icon} ${v}%`);
-            tips.push(`${m.name}  ` + u.windows.map(x => `${x.tag} ${x.reset_passed ? 'reset' : pct(x) + '%'}`).join(' · '));
+            tips.push(`${m.name}  ` + u.windows.map(x => `${x.tag} ${x.reset_passed ? 'reset' : pct(x) + '%'}`).join(' · ') + staleMark(u));
         });
         this.set_applet_label(parts.join(' '));
         this._applet_label.set_style(worst >= 95 ? 'color: #f87171;' : worst >= 80 ? 'color: #fbbf24;' : '');
@@ -159,8 +154,9 @@ class AiUsageApplet extends Applet.TextApplet {
             const summary = windows.length
                 ? windows.map(w => `${w.name} ${resetPassed(w, now) ? 'reset' : pct(w) + '%'}`).join(' · ')
                 : 'no data';
-            this._menuRows[i].usage.set_text(`${model.name}  ${summary}`);
-            this._menuRows[i].reset.set_text(windows.length ? windows.map(w => resetText(windows, w.name, now)).join('\n') : 'reset time unavailable');
+            this._menuRows[i].usage.set_text(`${model.name}  ${summary}${staleMark(usage)}`);
+            const resets = windows.length ? windows.map(w => resetText(windows, w.name, now)) : ['reset time unavailable'];
+            this._menuRows[i].reset.set_text([...resets, reportedText(usage)].filter(Boolean).join('\n'));
         });
         this._updatedItem.label.set_text(`Last updated ${this._updated || '—'}`);
     }
