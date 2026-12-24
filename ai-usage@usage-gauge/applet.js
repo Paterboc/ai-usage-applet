@@ -11,12 +11,15 @@ const MODELS = [
 ];
 const APPLETS = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'share', 'cinnamon', 'applets']);
 
-// Headline window: the 5-hour one; without it, the one closest to its limit.
+// Headline window: Weekly once it is at 95% or more (it is then the limit that
+// stops work); else the 5-hour one; without it, the one closest to its limit.
 function pickWindow(usage) {
     // Model-only windows never drive the label unless they are all there is.
     let all = usage.windows || [];
     let ws = all.some(w => !w.scoped) ? all.filter(w => !w.scoped) : all;
     if (!ws.length) return null;
+    let week = ws.find(w => w.name === 'Weekly' && !w.reset_passed && w.used >= 95);
+    if (week) return week;
     let five = ws.find(w => w.name === '5-hour');
     if (five) return five;
     let live = ws.filter(w => !w.reset_passed);
@@ -113,7 +116,7 @@ class AiUsageApplet extends Applet.TextApplet {
         let parts = [];
         let tips = [];
         // Each model's segment carries its own warning colour.
-        const colour = (text, v) => (v >= 95 ? `<span foreground="#f87171">${text}</span>` : v >= 80 ? `<span foreground="#fbbf24">${text}</span>` : text);
+        const colour = (text, v) => (v >= 95 ? `<span foreground="#ff2d2d">${text}</span>` : v >= 80 ? `<span foreground="#fbbf24">${text}</span>` : text);
         MODELS.forEach((m, i) => {
             let u = this._data[i];
             let w = u && pickWindow(u);

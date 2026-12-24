@@ -4,8 +4,9 @@ A Cinnamon panel applet that shows how much of your Claude, Codex and Gemini pla
 limits you have used. Example label: `👾 42% 🌀 61% ✨ 7%`
 (👾 Claude, 🌀 Codex, ✨ Gemini).
 
-- Each number is percent **used** of the limit window closest to full.
-  Model-only Claude limits count only if there is no other window.
+- Each number is percent **used** of the 5-hour window. If the weekly window is at
+  95% or more, the weekly number is shown instead. With no 5-hour window, it is the
+  window closest to full. Model-only Claude limits count only if there is no other window.
 - Hover to see every window. Click to see reset countdowns and when the data was reported.
 - Only the windows your plan reports are shown.
 
@@ -59,7 +60,7 @@ you already have.
 - It refreshes when it loads and every 5 minutes. Click it, then **Refresh now**, to
   refresh sooner.
 - `…` means the first refresh is still running.
-- The whole label turns amber when any headline number is 80% or more, and red at 95% or more.
+- Each model's number turns amber at 80% or more, and red at 95% or more.
 - `(stale)` means the data is over an hour old.
 - **Last updated** is when the applet last ran the scripts. **Reported** is when the
   data was fetched.
